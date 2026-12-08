@@ -9,62 +9,9 @@ terraform {
       source  = "hashicorp/tls"
       version = ">= 4.0.0"
     }
-    local = {
-      source  = "hashicorp/local"
-      version = ">= 2.4.0"
-    }
   }
 }
 
-############################
-# Variables
-############################
-variable "ibmcloud_api_key" {
-  description = "IBM Cloud API key"
-  type        = string
-  sensitive   = true
-}
-
-variable "resource_group_name" {
-  description = "Name of the existing resource group"
-  type        = string
-}
-
-variable "vpc_name" {
-  description = "Name of the existing VPC"
-  type        = string
-}
-
-variable "region" {
-  type    = string
-  default = "us-east"
-}
-
-variable "zone" {
-  type    = string
-  default = "us-east-1"
-}
-
-variable "vsi_name" {
-  type    = string
-  default = "demo-vm"
-}
-
-# Smallest-footprint compute profile: 2 vCPU / 4 GB RAM
-variable "profile" {
-  type    = string
-  default = "cx2-2x4"
-}
-
-# Verify with: ibmcloud is images --visibility public
-variable "image_name" {
-  type    = string
-  default = "ibm-ubuntu-22-04-5-minimal-amd64-1"
-}
-
-############################
-# Provider
-############################
 provider "ibm" {
   ibmcloud_api_key = var.ibmcloud_api_key
   region           = var.region
@@ -108,12 +55,6 @@ resource "ibm_is_ssh_key" "key" {
   name           = "${var.vsi_name}-key"
   public_key     = tls_private_key.ssh.public_key_openssh
   resource_group = data.ibm_resource_group.rg.id
-}
-
-resource "local_file" "private_key" {
-  content         = tls_private_key.ssh.private_key_pem
-  filename        = "${path.module}/${var.vsi_name}-key.pem"
-  file_permission = "0600"
 }
 
 ############################
@@ -171,7 +112,7 @@ resource "ibm_is_instance" "vsi" {
   }
 }
 
-# Public IP so SSH from the internet is actually reachable
+# Public IP so SSH from the internet is reachable
 resource "ibm_is_floating_ip" "fip" {
   name           = "${var.vsi_name}-fip"
   target         = ibm_is_instance.vsi.primary_network_interface[0].id
@@ -183,6 +124,12 @@ resource "ibm_is_floating_ip" "fip" {
 ############################
 output "floating_ip" {
   value = ibm_is_floating_ip.fip.address
+}
+
+output "private_key" {
+  description = "Save to demo-vm-key.pem and chmod 600"
+  value       = tls_private_key.ssh.private_key_pem
+  sensitive   = true
 }
 
 output "ssh_command" {
