@@ -109,7 +109,7 @@ resource "ibm_is_instance" "vsi" {
   image          = data.ibm_is_image.image.id
   keys           = [ibm_is_ssh_key.key.id]
   resource_group = data.ibm_resource_group.rg.id
-  tags           = local.tags
+#  tags           = local.tags
 
   primary_network_interface {
     subnet          = ibm_is_subnet.subnet.id
