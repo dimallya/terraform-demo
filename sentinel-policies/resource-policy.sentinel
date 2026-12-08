@@ -1,0 +1,27 @@
+# Every VSI must use a profile with 4 vCPU and 16 GB memory (e.g. bx2-4x16).
+# IBM profile names follow <family>-<vCPU>x<memoryGB>.
+
+import "tfplan/v2" as tfplan
+import "strings"
+
+required_suffix = "-4x16"
+
+vsis = filter tfplan.resource_changes as _, rc {
+	rc.mode is "managed" and
+	rc.type is "ibm_is_instance" and
+	(rc.change.actions contains "create" or rc.change.actions contains "update")
+}
+
+validate = func() {
+	result = true
+	for vsis as address, rc {
+		profile = rc.change.after.profile else ""
+		if not strings.has_suffix(profile, required_suffix) {
+			print("VIOLATION:", address, "uses profile '" + profile + "'; it must be 4 vCPU / 16 GB (e.g. bx2-4x16).")
+			result = false
+		}
+	}
+	return result
+}
+
+main = rule { validate() }

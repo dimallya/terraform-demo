@@ -1,0 +1,45 @@
+# Every taggable IBM Cloud resource must carry a "dept" tag with a value.
+# IBM Cloud user tags are plain strings, so key/value is expressed as "dept:<value>".
+
+import "tfplan/v2" as tfplan
+
+taggable_types = [
+	"ibm_is_instance",
+	"ibm_is_subnet",
+	"ibm_is_ssh_key",
+	"ibm_is_security_group",
+	"ibm_is_floating_ip",
+]
+
+# Resources being created or updated in this plan
+resources = filter tfplan.resource_changes as _, rc {
+	rc.mode is "managed" and
+	rc.type in taggable_types and
+	(rc.change.actions contains "create" or rc.change.actions contains "update")
+}
+
+has_dept_tag = func(tags) {
+	if tags is null {
+		return false
+	}
+	for tags as t {
+		if t matches "^dept:.+$" {
+			return true
+		}
+	}
+	return false
+}
+
+validate = func() {
+	result = true
+	for resources as address, rc {
+		tags = rc.change.after.tags else []
+		if not has_dept_tag(tags) {
+			print("VIOLATION:", address, "must have a tag in the form 'dept:<value>'.")
+			result = false
+		}
+	}
+	return result
+}
+
+main = rule { validate() }

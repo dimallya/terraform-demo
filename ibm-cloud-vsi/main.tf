@@ -17,6 +17,11 @@ provider "ibm" {
   region           = var.region
 }
 
+locals {
+  # IBM Cloud user tags are strings; key/value is expressed as "key:value"
+  tags = ["dept:${var.dept}"]
+}
+
 ############################
 # Existing resources
 ############################
@@ -41,6 +46,7 @@ resource "ibm_is_subnet" "subnet" {
   zone                     = var.zone
   total_ipv4_address_count = 16
   resource_group           = data.ibm_resource_group.rg.id
+  tags                     = local.tags
 }
 
 ############################
@@ -55,6 +61,7 @@ resource "ibm_is_ssh_key" "key" {
   name           = "${var.vsi_name}-key"
   public_key     = tls_private_key.ssh.public_key_openssh
   resource_group = data.ibm_resource_group.rg.id
+  tags           = local.tags
 }
 
 ############################
@@ -64,6 +71,7 @@ resource "ibm_is_security_group" "sg" {
   name           = "${var.vsi_name}-sg"
   vpc            = data.ibm_is_vpc.vpc.id
   resource_group = data.ibm_resource_group.rg.id
+  tags           = local.tags
 }
 
 # Inbound SSH (22) from anywhere
@@ -101,6 +109,7 @@ resource "ibm_is_instance" "vsi" {
   image          = data.ibm_is_image.image.id
   keys           = [ibm_is_ssh_key.key.id]
   resource_group = data.ibm_resource_group.rg.id
+  tags           = local.tags
 
   primary_network_interface {
     subnet          = ibm_is_subnet.subnet.id
@@ -117,6 +126,7 @@ resource "ibm_is_floating_ip" "fip" {
   name           = "${var.vsi_name}-fip"
   target         = ibm_is_instance.vsi.primary_network_interface[0].id
   resource_group = data.ibm_resource_group.rg.id
+  tags           = local.tags
 }
 
 ############################
