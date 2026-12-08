@@ -27,13 +27,13 @@ variable "dept" {
 variable "region" {
   description = "IBM Cloud region"
   type        = string
-  default     = "us-south"
+  default     = "us-east"
 }
 
 variable "zone" {
   description = "Zone for the subnet and VSI"
   type        = string
-  default     = "us-south-1"
+  default     = "us-east-1"
 }
 
 variable "vsi_name" {
